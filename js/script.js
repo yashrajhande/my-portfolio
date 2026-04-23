@@ -77,24 +77,171 @@ createSlider('#academic-slider');
     }, 5000);
   }
 
-  // --- 2. Vanta.js Smooth Fluid/Smoke Background ---
-  if (typeof VANTA !== 'undefined') {
-    VANTA.FOG({
-      el: "#vanta-bg",
-      mouseControls: true,
-      touchControls: true,
-      gyroControls: false,
-      minHeight: 200.00,
-      minWidth: 200.00,
-      highlightColor: 0x6a00aa,
-      midtoneColor: 0x3d0055,
-      lowlightColor: 0x040006,
-      baseColor: 0x040006,
-      blurFactor: 0.75,
-      speed: 0.80,
-      zoom: 0.80
-    });
+  // --- 2. Custom High-Graphic Deep Space Background ---
+  class DeepSpace {
+    constructor() {
+      this.container = document.getElementById('vanta-bg');
+      if (!this.container) return;
+
+      this.scene = new THREE.Scene();
+      this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      this.container.appendChild(this.renderer.domElement);
+
+      this.stars = null;
+      this.nebula = null;
+      this.mouse = { x: 0, y: 0 };
+      this.scrollProgress = 0;
+
+      this.init();
+    }
+
+    init() {
+      this.createStars();
+      this.createNebula();
+      this.setupEventListeners();
+      this.setupScrollTrigger();
+      this.animate();
+    }
+
+    createStars() {
+      const starGeometry = new THREE.BufferGeometry();
+      const starCount = 6000;
+      const posArray = new Float32Array(starCount * 3);
+      const velocityArray = new Float32Array(starCount);
+
+      for (let i = 0; i < starCount * 3; i++) {
+        posArray[i] = (Math.random() - 0.5) * 1000;
+        if (i % 3 === 2) { // Z axis
+          velocityArray[i / 3] = Math.random() * 0.5 + 0.1;
+        }
+      }
+
+      starGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+      
+      const starMaterial = new THREE.PointsMaterial({
+        size: 0.7,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.8,
+        blending: THREE.AdditiveBlending
+      });
+
+      this.stars = new THREE.Points(starGeometry, starMaterial);
+      this.scene.add(this.stars);
+    }
+
+    createNebula() {
+      // Nebula using a large plane with a custom shader for volumetric feel
+      const nebulaGeometry = new THREE.SphereGeometry(400, 32, 32);
+      const nebulaMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uColor1: { value: new THREE.Color(0x6a00aa) },
+          uColor2: { value: new THREE.Color(0x040006) },
+          uScroll: { value: 0 }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vPosition;
+          void main() {
+            vUv = uv;
+            vPosition = position;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uScroll;
+          uniform vec3 uColor1;
+          uniform vec3 uColor2;
+          varying vec2 vUv;
+          varying vec3 vPosition;
+
+          // Simple noise function
+          float noise(vec3 p) {
+            return fract(sin(dot(p, vec3(12.9898, 78.233, 45.164))) * 43758.5453);
+          }
+
+          void main() {
+            float n = noise(vPosition * 0.005 + uTime * 0.05);
+            float alpha = smoothstep(0.4, 0.8, n);
+            vec3 color = mix(uColor1, uColor2, vPosition.z / 400.0);
+            gl_FragColor = vec4(color, alpha * 0.15);
+          }
+        `,
+        side: THREE.BackSide,
+        transparent: true,
+        blending: THREE.AdditiveBlending
+      });
+
+      this.nebula = new THREE.Mesh(nebulaGeometry, nebulaMaterial);
+      this.scene.add(this.nebula);
+    }
+
+    setupEventListeners() {
+      window.addEventListener('resize', () => {
+        this.camera.aspect = window.innerWidth / window.innerHeight;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        this.mouse.x = (e.clientX / window.innerWidth - 0.5) * 2;
+        this.mouse.y = (e.clientY / window.innerHeight - 0.5) * 2;
+      });
+    }
+
+    setupScrollTrigger() {
+      if (typeof ScrollTrigger !== 'undefined') {
+        ScrollTrigger.create({
+          trigger: "body",
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 1,
+          onUpdate: (self) => {
+            this.scrollProgress = self.progress;
+          }
+        });
+      }
+    }
+
+    animate() {
+      requestAnimationFrame(this.animate.bind(this));
+      
+      const time = performance.now() * 0.001;
+      if (this.nebula) this.nebula.material.uniforms.uTime.value = time;
+
+      // Animate Camera based on scroll
+      this.camera.position.z = 100 - (this.scrollProgress * 400);
+      
+      // Subtle Mouse Tilt
+      this.camera.position.x += (this.mouse.x * 10 - this.camera.position.x) * 0.05;
+      this.camera.position.y += (-this.mouse.y * 10 - this.camera.position.y) * 0.05;
+      this.camera.lookAt(0, 0, -500);
+
+      // Rotate Stars
+      if (this.stars) {
+        this.stars.rotation.y += 0.0005;
+        this.stars.rotation.x += 0.0002;
+        
+        // Dynamic velocity based on scroll speed
+        const positions = this.stars.geometry.attributes.position.array;
+        for (let i = 0; i < positions.length; i += 3) {
+          positions[i + 2] += 0.2 + (this.scrollProgress * 2); // Move stars forward
+          if (positions[i + 2] > 500) positions[i + 2] = -500;
+        }
+        this.stars.geometry.attributes.position.needsUpdate = true;
+      }
+
+      this.renderer.render(this.scene, this.camera);
+    }
   }
+
+  // Initialize Deep Space
+  const spaceBG = new DeepSpace();
 
   // --- 3. Custom Magnetic Cursor ---
   const cursor = document.querySelector('.custom-cursor');

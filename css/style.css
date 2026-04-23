@@ -26,6 +26,8 @@ body {
 
 /* --- Vanta Live Background --- */
 #vanta-bg {
+  background: #040006;
+
   position: fixed;
   top: 0;
   left: 0;
@@ -34,6 +36,20 @@ body {
   z-index: -10;
   pointer-events: none;
 }
+
+.bg-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -5;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("https://www.transparenttextures.com/patterns/stardust.png");
+  mix-blend-mode: overlay;
+}
+
 
 /* --- Preloader --- */
 #preloader {

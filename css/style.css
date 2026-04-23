@@ -24,10 +24,8 @@ body {
   cursor: none;
 }
 
-/* --- Vanta Live Background --- */
+/* --- Custom Live Background Container --- */
 #vanta-bg {
-  background: #040006;
-
   position: fixed;
   top: 0;
   left: 0;
@@ -35,6 +33,7 @@ body {
   height: 100vh;
   z-index: -10;
   pointer-events: none;
+  background: #040006;
 }
 
 .bg-overlay {
@@ -49,7 +48,6 @@ body {
   background-image: url("https://www.transparenttextures.com/patterns/stardust.png");
   mix-blend-mode: overlay;
 }
-
 
 /* --- Preloader --- */
 #preloader {
@@ -707,7 +705,7 @@ section {
   nav { padding: 8px 10px; }
   nav ul { flex-wrap: wrap; justify-content: center; gap: 15px; }
   nav a { font-size: 0.9rem; }
-  .bg-image { width: 470px; }
+  .bg-image { width: 470px; opacity: 0.5; }
   .hero h1 { font-size: 2rem; }
   .hero p { font-size: 1rem; }
   .cta-button { font-size: 1rem; padding: 12px 24px; }
